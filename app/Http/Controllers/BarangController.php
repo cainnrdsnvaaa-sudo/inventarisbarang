@@ -7,11 +7,32 @@ use Illuminate\Http\Request;
 
 class BarangController extends Controller
 {
-    public function index()
-    {
-        $barangs = Barang::all();
-        return view('barang.index', compact('barangs'));
-    }
+    public function dashboard()
+{
+    $totalBarang = Barang::count();
+    $totalStok = Barang::sum('stok');
+    $totalNilai = Barang::selectRaw('SUM(stok * harga) as total')->value('total') ?? 0;
+    $barangTerbaru = Barang::orderBy('id', 'desc')->take(5)->get();
+
+    return view('dashboard', compact(
+        'totalBarang',
+        'totalStok',
+        'totalNilai',
+        'barangTerbaru'
+    ));
+}
+
+    public function index(Request $request)
+{
+    $keyword = $request->keyword;
+
+    $barangs = Barang::when($keyword, function ($query, $keyword) {
+        return $query->where('kode_barang', 'like', '%' . $keyword . '%')
+                     ->orWhere('nama_barang', 'like', '%' . $keyword . '%');
+    })->orderBy('id', 'desc')->get();
+
+    return view('barang.index', compact('barangs', 'keyword'));
+}
 
     public function create()
     {
